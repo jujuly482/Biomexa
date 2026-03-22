@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIOMEXA - Belajar Interaktif Organ Manusia</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom Config & CSS -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        heading: ['Fredoka One', 'cursive'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#e0f2fe',
+                            DEFAULT: '#0ea5e9',
+                            dark: '#0369a1',
+                            accent: '#fbbf24',
+                            green: '#34d399',
+                            red: '#fb7185'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f0f9ff;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23bae6fd' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            overflow-x: hidden;
+        }
+
+        .pulse-logo { animation: pulse-soft 2s infinite cubic-bezier(0.4, 0, 0.6, 1); }
+        @keyframes pulse-soft { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.8; } }
+
+        .view-section { display: none; animation: fadeIn 0.5s ease-in-out; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #sidebar { transition: transform 0.3s ease-in-out; }
+
+        /* Sketchfab Iframe Wrapper */
+        .sketchfab-embed-wrapper { width: 100%; margin: 1.5rem 0; }
+        .sketchfab-embed-wrapper iframe { width: 100%; height: 350px; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border: 4px solid #0ea5e9; }
+        @media (min-width: 768px) { .sketchfab-embed-wrapper iframe { height: 450px; } }
+
+        /* Teks Materi */
+        .materi-content h3 { color: #0284c7; font-weight: 800; font-size: 1.5rem; margin-top: 2rem; margin-bottom: 1rem; font-family: 'Fredoka One', cursive; }
+        .materi-content p { margin-bottom: 1rem; line-height: 1.8; color: #334155; font-size: 1.05rem; }
+        .materi-content ul, .materi-content ol { margin-bottom: 1rem; padding-left: 1.5rem; color: #334155; font-size: 1.05rem; }
+        .materi-content ul { list-style-type: disc; }
+        .materi-content ol { list-style-type: decimal; }
+        .materi-content li { margin-bottom: 0.5rem; }
+        .materi-content img { width: 100%; max-width: 500px; margin: 2rem auto; display: block; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 4px solid white; transition: transform 0.3s; }
+        .materi-content img:hover { transform: scale(1.02); }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #0ea5e9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0284c7; }
+
+        /* Custom Styles untuk Kuis Native */
+        .game-btn { transition: all 0.2s; border: 3px solid #e2e8f0; }
+        .game-btn:hover:not(:disabled) { border-color: #0ea5e9; background-color: #f0f9ff; transform: translateY(-2px); }
+        .game-btn.selected { border-color: #0ea5e9; background-color: #e0f2fe; }
+        .game-btn.correct { border-color: #22c55e; background-color: #dcfce7; color: #166534; }
+        .game-btn.wrong { border-color: #ef4444; background-color: #fee2e2; color: #991b1b; }
+        .game-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+        
+        /* Dragging Chatbot */
+        #chatbot-header { cursor: move; }
+    </style>
+</head>
+<body class="text-gray-800 flex flex-col min-h-screen relative">
+
+    <!-- Loading Screen (Ditahan selama 2.5 Detik agar Logo Terlihat Jelas) -->
+    <div id="loading-screen" class="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-brand-light transition-opacity duration-500">
+        <img src="Images/logo.jfif" alt="Logo BIOMEXA" class="w-40 h-40 object-cover rounded-2xl shadow-xl border-4 border-white pulse-logo bg-white mb-6" onerror="this.src='https://ui-avatars.com/api/?name=Bio+Mexa&background=0ea5e9&color=fff&size=200'">
+        <h1 class="font-heading text-4xl text-brand font-bold tracking-wider pulse-logo">BIOMEXA</h1>
+        <p class="text-brand-dark font-semibold mt-2">Memuat Keseruan...</p>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 w-full z-40 bg-white/90 backdrop-blur-md shadow-md border-b-4 border-brand">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Sidebar Toggle -->
+                <button onclick="toggleSidebar()" class="p-2 rounded-lg text-brand hover:bg-brand-light focus:outline-none transition-colors">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+                
+                <!-- Logo/Title Navbar -->
+                <div class="flex-shrink-0 flex items-center cursor-pointer ml-3 md:ml-0" onclick="navigate('home')">
+                    <img src="Images/img5.jfif" alt="Logo" class="h-8 w-8 object-cover rounded border-2 border-brand" onerror="this.style.display='none'">
+                    <span class="font-heading text-2xl text-brand ml-2">BIOMEXA</span>
+                </div>
+
+                <!-- Right Menu -->
+                <div class="flex items-center space-x-2 md:space-x-4">
+                    <button onclick="navigate('home')" class="text-brand-dark hover:text-brand hover:bg-brand-light px-3 py-2 rounded-lg font-bold transition-all transform hover:scale-105 flex items-center gap-2">
+                        <i class="fas fa-home"></i> <span class="hidden md:inline">Home</span>
+                    </button>
+                    <button onclick="navigate('profil')" class="bg-brand-accent text-white hover:bg-yellow-500 px-4 py-2 rounded-full font-bold shadow-md transition-all transform hover:scale-105 flex items-center gap-2">
+                        <i class="fas fa-user-astronaut"></i> <span class="hidden md:inline">Profil</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden transition-opacity" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-72 bg-white shadow-2xl z-50 transform -translate-x-full border-r-4 border-brand">
+        <div class="flex items-center justify-between p-4 border-b-2 border-brand-light">
+            <span class="font-heading text-xl text-brand">Menu Belajar</span>
+            <button onclick="toggleSidebar()" class="text-gray-400 hover:text-brand-red">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+        </div>
+        <div class="p-4 overflow-y-auto h-full pb-20">
+            <ul class="space-y-3">
+                <li><button onclick="loadMateri(1)" class="w-full text-left px-4 py-3 rounded-xl font-bold text-brand-dark bg-brand-light hover:bg-brand hover:text-white transition-all transform hover:translate-x-2 shadow-sm flex items-center gap-3"><div class="bg-white p-2 rounded-lg text-brand"><i class="fas fa-seedling"></i></div> Subbab 1: Pertumbuhan</button></li>
+                <li><button onclick="loadMateri(2)" class="w-full text-left px-4 py-3 rounded-xl font-bold text-brand-dark bg-brand-light hover:bg-brand hover:text-white transition-all transform hover:translate-x-2 shadow-sm flex items-center gap-3"><div class="bg-white p-2 rounded-lg text-brand"><i class="fas fa-hamburger"></i></div> Subbab 2: Pencernaan</button></li>
+                <li><button onclick="loadMateri(3)" class="w-full text-left px-4 py-3 rounded-xl font-bold text-brand-dark bg-brand-light hover:bg-brand hover:text-white transition-all transform hover:translate-x-2 shadow-sm flex items-center gap-3"><div class="bg-white p-2 rounded-lg text-brand"><i class="fas fa-lungs"></i></div> Subbab 3: Pernapasan</button></li>
+                <li><button onclick="loadMateri(4)" class="w-full text-left px-4 py-3 rounded-xl font-bold text-brand-dark bg-brand-light hover:bg-brand hover:text-white transition-all transform hover:translate-x-2 shadow-sm flex items-center gap-3"><div class="bg-white p-2 rounded-lg text-brand"><i class="fas fa-heartbeat"></i></div> Subbab 4: Peredaran Darah</button></li>
+                <li class="pt-4 mt-4 border-t-2 border-gray-100"><button onclick="loadEvaluasi()" class="w-full text-left px-4 py-4 rounded-xl font-bold text-white bg-gradient-to-r from-brand-red to-pink-500 hover:from-pink-500 hover:to-brand-red transition-all transform hover:scale-105 shadow-lg flex items-center justify-center gap-2"><i class="fas fa-gamepad text-xl"></i> GAME EVALUASI</button></li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+        
+        <!-- HOME VIEW -->
+        <div id="view-home" class="view-section active">
+            <div class="bg-white rounded-3xl p-8 shadow-xl border-b-8 border-brand mb-10 text-center relative overflow-hidden">
+                <div class="absolute -top-10 -left-10 text-brand-light opacity-50"><i class="fas fa-microscope fa-10x"></i></div>
+                <div class="absolute -bottom-10 -right-10 text-yellow-100 opacity-50"><i class="fas fa-dna fa-10x"></i></div>
+                
+                <h1 class="font-heading text-4xl md:text-5xl text-brand mb-4 relative z-10">Selamat Datang di BIOMEXA!</h1>
+                <p class="text-xl md:text-2xl font-bold text-brand-accent mb-4 relative z-10">Belajar Interaktif Organ Manusia Eksplorasi Xtra Adaptif</p>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg relative z-10 mb-6">Media pembelajaran interaktif ini dibuat khusus untuk membantumu memahami proses luar biasa yang terjadi di dalam tubuh manusia dengan cara yang menyenangkan, visual, dan penuh tantangan!</p>
+                <button onclick="toggleSidebar()" class="bg-brand hover:bg-brand-dark text-white font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all relative z-10 text-lg">
+                    <i class="fas fa-rocket mr-2"></i> Mulai Petualangan!
+                </button>
+            </div>
+
+            <!-- PENJELASAN FITUR AI BARU -->
+            <h2 class="font-heading text-3xl text-center text-brand-dark mb-8"><i class="fas fa-magic text-brand-accent mr-2"></i> Kenalan dengan Fitur AI Kami!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-6 shadow-md border-2 border-brand hover:shadow-lg transition-all">
+                    <div class="w-14 h-14 bg-brand text-white rounded-full flex items-center justify-center text-2xl mb-4 shadow-md">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h3 class="font-bold text-xl text-brand mb-2">Ringkas Materi AI ✨</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        Fitur ini ada di setiap halaman materi! Jika materinya terlalu panjang, cukup klik tombol <strong>"Ringkas Materi AI ✨"</strong>, dan kecerdasan buatan akan langsung merangkum materinya menjadi 2-3 kalimat pendek yang sangat mudah dimengerti anak-anak.
+                    </p>
+                </div>
+                <div class="bg-gradient-to-br from-yellow-50 to-white rounded-2xl p-6 shadow-md border-2 border-brand-accent hover:shadow-lg transition-all">
+                    <div class="w-14 h-14 bg-brand-accent text-white rounded-full flex items-center justify-center text-2xl mb-4 shadow-md">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <h3 class="font-bold text-xl text-brand-accent mb-2">Chat Dokter Bio ✨</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        Lihat ikon Dokter berkedip di pojok kanan bawah? Klik ikon itu untuk memanggil <strong>Dokter Bio</strong>! Kamu bisa menanyakan apa saja seputar organ tubuh. Serunya lagi, kotak chat ini <strong>bisa kamu geser-geser (drag)</strong> ke mana saja agar tidak menutupi tulisanmu!
+                    </p>
+                </div>
+            </div>
+
+            <h2 class="font-heading text-3xl text-center text-brand-dark mb-8">Apa Saja yang Akan Kita Pelajari?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="bg-white rounded-2xl p-6 shadow-lg border-b-4 border-green-400 hover:-translate-y-2 transition-transform duration-300 cursor-pointer" onclick="loadMateri(1)">
+                    <div class="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center text-3xl mb-4 mx-auto shadow-inner"><i class="fas fa-child"></i></div>
+                    <h3 class="font-bold text-xl text-center mb-2">Pertumbuhan & Perkembangan</h3>
+                    <p class="text-gray-600 text-center text-sm">Bagaimana tubuh kita bertambah besar dan pintar.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-6 shadow-lg border-b-4 border-orange-400 hover:-translate-y-2 transition-transform duration-300 cursor-pointer" onclick="loadMateri(2)">
+                    <div class="w-16 h-16 bg-orange-100 text-orange-500 rounded-full flex items-center justify-center text-3xl mb-4 mx-auto shadow-inner"><i class="fas fa-apple-alt"></i></div>
+                    <h3 class="font-bold text-xl text-center mb-2">Sistem Pencernaan</h3>
+                    <p class="text-gray-600 text-center text-sm">Perjalanan makanan di dalam tubuh untuk menjadi energi.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-6 shadow-lg border-b-4 border-blue-400 hover:-translate-y-2 transition-transform duration-300 cursor-pointer" onclick="loadMateri(3)">
+                    <div class="w-16 h-16 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center text-3xl mb-4 mx-auto shadow-inner"><i class="fas fa-wind"></i></div>
+                    <h3 class="font-bold text-xl text-center mb-2">Sistem Pernapasan</h3>
+                    <p class="text-gray-600 text-center text-sm">Bagaimana cara kita mengambil oksigen untuk hidup.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-6 shadow-lg border-b-4 border-red-400 hover:-translate-y-2 transition-transform duration-300 cursor-pointer" onclick="loadMateri(4)">
+                    <div class="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center text-3xl mb-4 mx-auto shadow-inner"><i class="fas fa-heart"></i></div>
+                    <h3 class="font-bold text-xl text-center mb-2">Sistem Peredaran Darah</h3>
+                    <p class="text-gray-600 text-center text-sm">Jantung memompa darah ke seluruh tubuh kita.</p>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-brand to-brand-dark rounded-3xl p-8 shadow-xl text-white text-center flex flex-col md:flex-row items-center justify-between">
+                <div class="mb-6 md:mb-0 md:text-left">
+                    <h3 class="font-heading text-2xl mb-2"><i class="fas fa-trophy text-brand-accent mr-2"></i> Game Evaluasi</h3>
+                    <p class="opacity-90 max-w-lg">Setelah mempelajari semua materi, uji pemahamanmu dengan bermain game evaluasi akhir sesi!</p>
+                </div>
+                <button onclick="loadEvaluasi()" class="bg-brand-accent hover:bg-yellow-300 text-brand-dark font-bold py-3 px-6 rounded-xl shadow-lg transform hover:scale-105 transition-all whitespace-nowrap">
+                    Coba Game Sekarang
+                </button>
+            </div>
+        </div>
+
+        <!-- PROFIL VIEW -->
+        <div id="view-profil" class="view-section">
+            <h1 class="font-heading text-4xl text-center text-brand mb-10">Tim Pengembang BIOMEXA</h1>
+            <div class="flex flex-col md:flex-row justify-center gap-8 max-w-4xl mx-auto">
+                <div class="bg-white rounded-3xl p-6 shadow-lg border-t-8 border-brand-accent text-center flex-1 transform hover:-translate-y-2 transition-transform relative mt-8 md:mt-0">
+                    <div class="absolute -top-12 left-1/2 transform -translate-x-1/2"><img src="Images/img6.jfif" class="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover bg-gray-100" onerror="this.src='https://ui-avatars.com/api/?name=Selvia+Juliani&background=fbbf24&color=fff&size=100&rounded=true&bold=true'"></div>
+                    <div class="pt-12"><span class="bg-brand-light text-brand-dark text-xs font-bold px-3 py-1 rounded-full mb-2 inline-block">Ketua Tim</span><h3 class="font-bold text-2xl text-gray-800 mb-1">Selvia Juliani</h3></div>
+                </div>
+                <div class="bg-white rounded-3xl p-6 shadow-lg border-t-8 border-brand text-center flex-1 transform hover:-translate-y-2 transition-transform relative mt-12 md:mt-0">
+                    <div class="absolute -top-12 left-1/2 transform -translate-x-1/2"><img src="Images/img7.jfif" class="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover bg-gray-100" onerror="this.src='https://ui-avatars.com/api/?name=Depi+Rosana&background=0ea5e9&color=fff&size=100&rounded=true&bold=true'"></div>
+                    <div class="pt-12"><span class="bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1 rounded-full mb-2 inline-block">Anggota</span><h3 class="font-bold text-2xl text-gray-800 mb-1">Depi Rosana</h3></div>
+                </div>
+                <div class="bg-white rounded-3xl p-6 shadow-lg border-t-8 border-brand-green text-center flex-1 transform hover:-translate-y-2 transition-transform relative mt-12 md:mt-0">
+                    <div class="absolute -top-12 left-1/2 transform -translate-x-1/2"><img src="Images/img8.jfif" class="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover bg-gray-100" onerror="this.src='https://ui-avatars.com/api/?name=Fatimah+Azzahra&background=34d399&color=fff&size=100&rounded=true&bold=true'"></div>
+                    <div class="pt-12"><span class="bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1 rounded-full mb-2 inline-block">Anggota</span><h3 class="font-bold text-2xl text-gray-800 mb-1">Fatimah Azzahra</h3></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUBBAB / BELAJAR VIEW -->
+        <div id="view-belajar" class="view-section">
+            <div class="bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-brand-light">
+                
+                <div class="bg-brand text-white p-6 text-center relative">
+                    <h2 id="subbab-title" class="font-heading text-3xl">Judul Materi</h2>
+                    <div class="absolute top-2 left-2 opacity-20"><i class="fas fa-star fa-2x"></i></div>
+                    <div class="absolute bottom-2 right-4 opacity-20"><i class="fas fa-shapes fa-3x"></i></div>
+                </div>
+
+                <div class="flex border-b-2 border-gray-100 bg-gray-50">
+                    <button onclick="switchTab('materi')" id="tab-materi" class="flex-1 py-4 text-center font-bold text-brand border-b-4 border-brand transition-colors flex items-center justify-center gap-2 hover:bg-gray-100"><i class="fas fa-book-open"></i> Materi</button>
+                    <button onclick="switchTab('video')" id="tab-video" class="flex-1 py-4 text-center font-bold text-gray-400 border-b-4 border-transparent hover:text-brand transition-colors flex items-center justify-center gap-2 hover:bg-gray-100"><i class="fas fa-play-circle text-red-500"></i> Video</button>
+                    <!-- Mengganti teks Game dengan Kuis dan icon otak -->
+                    <button onclick="switchTab('game')" id="tab-game" class="flex-1 py-4 text-center font-bold text-gray-400 border-b-4 border-transparent hover:text-brand transition-colors flex items-center justify-center gap-2 hover:bg-gray-100"><i class="fas fa-brain text-purple-500"></i> Kuis</button>
+                </div>
+
+                <div class="p-6 md:p-10">
+                    <!-- MATERI -->
+                    <div id="content-materi" class="animate-[fadeIn_0.5s]">
+                        <div class="mb-6 flex justify-center md:justify-start">
+                            <button onclick="ringkasMateri()" class="bg-gradient-to-r from-brand to-brand-dark text-white px-6 py-3 rounded-full font-bold shadow-lg hover:scale-105 transition transform flex items-center gap-2 ring-4 ring-brand-light">
+                                <i class="fas fa-magic text-brand-accent"></i> Ringkas Materi AI ✨
+                            </button>
+                        </div>
+                        
+                        <div id="ai-summary-box" class="hidden bg-blue-50 border-l-8 border-brand p-6 rounded-r-2xl mb-8 shadow-sm">
+                            <h4 class="font-bold text-brand text-lg flex items-center gap-2 mb-2">
+                                <i class="fas fa-robot text-brand-accent"></i> Ringkasan Dokter Bio ✨:
+                            </h4>
+                            <p id="ai-summary-content" class="text-gray-700 leading-relaxed font-semibold">Memuat ringkasan...</p>
+                        </div>
+
+                        <!-- ACTUAL MATERI CONTENT Yg Tidak Terpotong -->
+                        <div id="materi-inner-content" class="materi-content"></div>
+                    </div>
+
+                    <!-- VIDEO -->
+                    <div id="content-video" class="hidden animate-[fadeIn_0.5s]">
+                        <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-4 text-center mb-6 shadow-sm">
+                            <p class="text-gray-700 font-bold mb-3"><i class="fas fa-lightbulb text-brand"></i> Buka video dalam layar penuh agar lebih seru ditonton!</p>
+                            <button onclick="openFullscreenMedia('video-container-subbab')" class="inline-block bg-brand hover:bg-brand-dark text-white font-bold py-2 px-6 rounded-full shadow transition-transform hover:scale-105">
+                                <i class="fas fa-expand-arrows-alt"></i> Buka Video Full Screen
+                            </button>
+                        </div>
+
+                        <!-- Container Video Interaktif -->
+                        <div id="video-container-subbab" class="aspect-video w-full rounded-2xl overflow-hidden shadow-lg border-4 border-brand-light bg-black relative transition-all duration-300">
+                            <!-- Tombol Kembali & Rotate -->
+                            <div id="controls-video-container-subbab" class="hidden absolute top-4 left-4 z-[110] flex gap-2">
+                                <button onclick="closeFullscreenMedia('video-container-subbab')" class="bg-brand-red hover:bg-red-600 text-white font-bold py-2 px-4 rounded-xl shadow-2xl flex items-center gap-2 transform hover:scale-105 transition-all">
+                                    <i class="fas fa-arrow-left"></i> Kembali
+                                </button>
+                                <button onclick="rotateMedia('video-container-subbab')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-xl shadow-2xl flex items-center gap-2 transform hover:scale-105 transition-all">
+                                    <i class="fas fa-sync-alt"></i> Putar Layar
+                                </button>
+                            </div>
+                            
+                            <iframe id="iframe-video" class="w-full h-full relative z-10 bg-black" src="" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                        </div>
+
+                        <!-- LINK ALTERNATIF YOUTUBE -->
+                        <div class="text-center mt-6 bg-red-50 border border-red-200 p-4 rounded-xl">
+                            <p class="text-gray-600 text-sm font-semibold mb-2">
+                                <i class="fas fa-exclamation-triangle text-red-500"></i> Video tidak bisa diputar? Jangan khawatir!
+                            </p>
+                            <a id="alt-video-link" href="#" target="_blank" class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-full shadow-md transition-transform hover:scale-105">
+                                <i class="fab fa-youtube text-xl"></i> Tonton Langsung di YouTube
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- KUIS SUBBAB (NATIVE INSTAN) -->
+                    <div id="content-game" class="hidden animate-[fadeIn_0.5s]">
+                        <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4 text-center mb-6 shadow-sm">
+                            <p class="text-gray-700 font-bold mb-3"><i class="fas fa-lightbulb text-brand-accent"></i> Untuk pengalaman mengerjakan kuis yang lebih fokus, silakan buka dalam mode Layar Penuh!</p>
+                            <button onclick="openFullscreenMedia('native-game-container')" class="inline-block bg-brand hover:bg-brand-dark text-white font-bold py-2 px-6 rounded-full shadow transition-transform hover:scale-105">
+                                <i class="fas fa-expand-arrows-alt"></i> Buka Kuis Full Screen
+                            </button>
+                        </div>
+
+                        <!-- Container Kuis Native -->
+                        <div id="native-game-container" class="w-full h-[600px] rounded-2xl overflow-hidden shadow-lg border-4 border-brand-accent bg-white relative transition-all duration-300 flex flex-col">
+                            
+                            <!-- Controls Fullscreen -->
+                            <div id="controls-native-game-container" class="hidden absolute top-4 left-4 z-[110] flex gap-2">
+                                <button onclick="closeFullscreenMedia('native-game-container')" class="bg-brand-red hover:bg-red-600 text-white font-bold py-2 px-4 rounded-xl shadow-2xl flex items-center gap-2 transform hover:scale-105 transition-all">
+                                    <i class="fas fa-arrow-left"></i> Kembali
+                                </button>
+                            </div>
+
+                            <!-- Game UI Area -->
+                            <div id="game-ui-area" class="flex-1 w-full h-full p-6 md:p-10 flex flex-col relative overflow-y-auto bg-gradient-to-br from-blue-50 to-purple-50">
+                                
+                                <!-- START SCREEN -->
+                                <div id="game-start-screen" class="m-auto text-center w-full max-w-lg animate-[popIn_0.5s]">
+                                    <div class="text-7xl mb-4" id="game-icon">🧠</div>
+                                    <h2 class="font-heading text-3xl md:text-4xl text-brand-dark mb-4" id="game-judul">Kuis Biologi</h2>
+                                    <p class="text-gray-600 mb-8 font-semibold">Uji pemahamanmu sekarang! Jawab dengan benar untuk mendapatkan poin sempurna.</p>
+                                    <button onclick="startNativeQuiz()" class="bg-brand hover:bg-brand-dark text-white font-bold py-4 px-10 rounded-full shadow-xl transform hover:scale-105 transition-all text-xl w-full">
+                                        Mulai Kuis! 🚀
+                                    </button>
+                                </div>
+
+                                <!-- PLAY SCREEN -->
+                                <div id="game-play-screen" class="hidden flex-col h-full w-full max-w-2xl mx-auto">
+                                    <div class="flex justify-between items-center mb-6">
+                                        <span class="font-bold text-gray-500 bg-white px-4 py-2 rounded-full shadow-sm" id="game-counter">Soal 1/5</span>
+                                        <span class="font-bold text-brand-accent bg-white px-4 py-2 rounded-full shadow-sm">Skor: <span id="game-score">0</span></span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2 mb-8">
+                                        <div class="bg-brand h-2 rounded-full transition-all duration-300" id="game-progress" style="width: 20%"></div>
+                                    </div>
+                                    <div class="bg-white p-6 rounded-2xl shadow-md border-2 border-blue-100 mb-6">
+                                        <h3 class="text-xl md:text-2xl font-bold text-gray-800" id="game-question">Pertanyaan di sini?</h3>
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-3" id="game-options"></div>
+                                    <div id="game-feedback" class="hidden p-4 rounded-xl mt-4 text-center font-bold"></div>
+                                    <button id="game-next-btn" onclick="nextNativeQuestion()" class="hidden mt-6 bg-brand hover:bg-brand-dark text-white font-bold py-3 rounded-xl w-full transition-all">Lanjut Soal Berikutnya ➡️</button>
+                                </div>
+
+                                <!-- RESULT SCREEN -->
+                                <div id="game-result-screen" class="hidden m-auto text-center w-full max-w-lg animate-[popIn_0.5s]">
+                                    <div class="text-7xl mb-4" id="result-emoji">🏆</div>
+                                    <h2 class="font-heading text-4xl text-brand-dark mb-2">Selesai!</h2>
+                                    <p class="text-gray-600 mb-6 font-semibold">Ini dia hasil kerjamu:</p>
+                                    <div class="bg-white p-8 rounded-3xl shadow-xl border-4 border-brand-accent mb-8">
+                                        <div class="text-6xl font-bold text-brand-dark mb-2" id="result-score-final">100</div>
+                                        <p class="text-gray-500 font-bold">POIN</p>
+                                    </div>
+                                    <button onclick="startNativeQuiz()" class="bg-brand hover:bg-brand-dark text-white font-bold py-3 px-8 rounded-xl shadow-md transform hover:scale-105 transition-all mb-3 w-full">
+                                        Coba Lagi 🔄
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-between items-center">
+                <button onclick="navigate('home')" class="text-brand hover:text-brand-dark font-bold py-2 px-4 rounded-lg flex items-center gap-2 transition-transform hover:-translate-x-1"><i class="fas fa-arrow-left"></i> Kembali ke Home</button>
+                <button onclick="toggleSidebar()" class="bg-white border-2 border-brand text-brand hover:bg-brand hover:text-white font-bold py-2 px-6 rounded-xl shadow transition-all flex items-center gap-2">Materi Lainnya <i class="fas fa-list"></i></button>
+            </div>
+        </div>
+
+        <!-- EVALUASI VIEW (MENGGUNAKAN BIOLOGY QUEST IFRAME) -->
+        <div id="view-evaluasi" class="view-section">
+            <div class="bg-gradient-to-br from-brand-red to-pink-500 rounded-3xl shadow-2xl p-6 mb-6 text-white text-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 -mt-10 -mr-10 opacity-20"><i class="fas fa-award fa-10x"></i></div>
+                <h1 class="font-heading text-4xl mb-2 relative z-10">Waktunya Evaluasi!</h1>
+                <p class="text-lg opacity-90 relative z-10">Uji pemahamanmu tentang tubuh manusia lewat Game Biology Quest di bawah ini!</p>
+            </div>
+
+            <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4 text-center mb-6 shadow-sm">
+                <p class="text-gray-700 font-bold mb-3"><i class="fas fa-lightbulb text-brand-accent"></i> Sangat disarankan bermain dalam mode Layar Penuh agar tampilannya sempurna!</p>
+                <button onclick="openFullscreenMedia('game-container-evaluasi')" class="inline-block bg-brand hover:bg-brand-dark text-white font-bold py-2 px-6 rounded-full shadow transition-transform hover:scale-105">
+                    <i class="fas fa-expand-arrows-alt"></i> Buka Game Full Screen
+                </button>
+            </div>
+
+            <!-- Container Evaluasi Interaktif IFRAME -->
+            <div id="game-container-evaluasi" class="w-full h-[700px] rounded-2xl overflow-hidden shadow-xl border-4 border-white bg-gray-100 relative transition-all duration-300 flex flex-col">
+                <!-- Tombol Kembali & Rotate -->
+                <div id="controls-game-container-evaluasi" class="hidden absolute top-4 left-4 z-[110] flex gap-2">
+                    <button onclick="closeFullscreenMedia('game-container-evaluasi')" class="bg-brand-red hover:bg-red-600 text-white font-bold py-2 px-4 rounded-xl shadow-2xl flex items-center gap-2 transform hover:scale-105 transition-all">
+                        <i class="fas fa-arrow-left"></i> Kembali
+                    </button>
+                    <button onclick="rotateMedia('game-container-evaluasi')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-xl shadow-2xl flex items-center gap-2 transform hover:scale-105 transition-all">
+                        <i class="fas fa-sync-alt"></i> Putar Layar
+                    </button>
+                </div>
+                
+                <!-- IFRAME TEMPAT BIOLOGY QUEST DITAMPILKAN -->
+                <iframe id="iframe-evaluasi" srcdoc="" class="w-full h-full relative z-10 bg-white" frameborder="0" allowfullscreen></iframe>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FLOATING CHATBOT GEMINI AI (DRAGGABLE) -->
+    <div id="chatbot-window" class="fixed top-20 right-6 w-[340px] md:w-96 bg-white rounded-3xl shadow-2xl border-4 border-brand-light z-[150] hidden flex-col overflow-hidden">
+        <div id="chatbot-header" class="bg-gradient-to-r from-brand to-brand-dark p-4 text-white flex justify-between items-center shadow-md">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-brand text-xl shadow-inner">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold font-heading text-lg leading-tight">Dokter Bio ✨</h3>
+                    <p class="text-xs text-blue-100">Geser aku ke mana saja!</p>
+                </div>
+            </div>
+            <button onclick="toggleChatbot()" class="text-white hover:text-red-200 transition-colors px-2">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+        </div>
+        <div id="chat-messages" class="h-72 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-3">
+            <div class="flex gap-2 items-end">
+                <div class="bg-blue-100 p-3 rounded-2xl rounded-bl-none max-w-[85%] text-sm text-gray-800 shadow-sm border border-blue-200">
+                    Halo! 👋 Aku Dokter Bio, asisten AI kamu. Jendela ini bisa kamu geser lho supaya nggak nutupin tulisan. Ada yang mau ditanyakan? ✨
+                </div>
+            </div>
+        </div>
+        <div class="p-3 bg-white border-t-2 border-gray-100 flex gap-2 items-center">
+            <input type="text" id="chat-input" placeholder="Tanya sesuatu ke Dokter Bio..." class="flex-1 bg-gray-100 px-4 py-2.5 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand transition-shadow" onkeypress="if(event.key === 'Enter') sendChatMessage()">
+            <button onclick="sendChatMessage()" class="bg-brand hover:bg-brand-dark text-white w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-105 shadow-md flex-shrink-0">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Tombol FAB AI -->
+    <div id="chatbot-fab" class="fixed bottom-6 right-6 z-[140]">
+        <button onclick="toggleChatbot()" class="bg-brand hover:bg-brand-dark text-white w-20 h-20 rounded-full shadow-2xl flex items-center justify-center transform hover:scale-110 transition-all border-4 border-white pulse-logo relative">
+            <i class="fas fa-user-md text-4xl"></i>
+            <span class="absolute -top-1 -right-1 bg-brand-accent text-white text-xs font-bold px-2.5 py-1.5 rounded-full border-2 border-white shadow-sm">AI ✨</span>
+        </button>
+    </div>
+
+    <footer class="bg-white border-t-2 border-gray-200 mt-auto py-6">
+        <div class="text-center text-gray-500 font-bold text-sm">
+            <p>&copy; 2026 BIOMEXA.</p>
+        </div>
+    </footer>
+
+    <!-- LOGIC JAVASCRIPT UTAMA -->
+    <script>
+        // 1. DATA MATERI LENGKAP 100% UTUH
+        const dataMateri = {
+            1: {
+                title: "Subbab 1 - Pertumbuhan & Perkembangan",
+                videoEmbed: "https://www.youtube.com/embed/sfZNoc_-2Lo?si=VIQ1mDVI1ViKTskF",
+                videoUrl: "https://youtu.be/sfZNoc_-2Lo",
+                gameIcon: "🧠",
+                gameTitle: "Kuis Pertumbuhan",
+                materi: `
+                    <h3>A. Pertumbuhan</h3>
+                    <p>Pertumbuhan adalah perubahan pada tubuh yang membuat ukuran tubuh menjadi lebih besar atau lebih Panjang sehingga perubahan nya dapat diukur.</p>
+                    <p>Pertumbuhan yang terjadi pada manusia:</p>
+                    <ol>
+                        <li>Tinggi badan bertambah</li>
+                        <li>Berat badan bertambah</li>
+                        <li>Ukuran kaki menjadi lebih besar</li>
+                        <li>Rambut dan kuku menjadi lebih panjang.</li>
+                    </ol>
+                    <img src="Images/img1.jfif" alt="Ilustrasi Pertumbuhan">
+                    <div class="bg-blue-50 border-l-4 border-brand p-4 rounded-r-lg mb-6 mt-4">
+                        <strong>Contoh:</strong><br>Saat berumur 7 tahun tinggi badan Adi sekitar 110 cm, setelah 2 tahun kemudian tinggi Adi menjadi 145 cm. Hal ini menunjukkan bahwa tubuh Adi mengalami pertumbuhan.
+                    </div>
+
+                    <h3>B. Perkembangan</h3>
+                    <p>Perkembangan adalah bertambahnya kemampuan tubuh untuk melakukan sesuatu, perubahan yang terjadi tidak dapat diukur dengan tinggi atau berat badan. Tetapi dapat dilihat dari apa yang bisa dilakukan seseorang.</p>
+                    <p>Contoh perkembangan:</p>
+                    <ol>
+                        <li>Bayi yang awalnya hanya bisa berbaring, kemudian bisa merangkak dan berjalan</li>
+                        <li>Anak yang awalnya belum bisa membaca, kemudian bisa membaca buku</li>
+                        <li>Anak yang awalnya belum bisa menulis, kemudian bisa menulis cerita.</li>
+                    </ol>
+                    <img src="Images/img2.jfif" alt="Ilustrasi Perkembangan">
+                    <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg mb-6 mt-4">
+                        <strong>Contoh:</strong><br>Bayi yang hanya bisa merangkak dan duduk, berjalan nya waktu akan dapat berdiri dan berjalan. Hal ini menunjukkan bertambahnya kemampuan tubuh untuk melakukan sesuatu.
+                    </div>
+
+                    <h3>C. Perbedaan Pertumbuhan dan Perkembangan</h3>
+                    <p>Perhatikan perbedaan berikut.</p>
+                    <div class="grid md:grid-cols-2 gap-4 my-4">
+                        <div class="bg-white p-4 rounded-xl shadow border-t-4 border-brand">
+                            <h4 class="font-bold text-brand mb-2">1. Pertumbuhan:</h4>
+                            <ul>
+                                <li>Berkaitan dengan ukuran tubuh</li>
+                                <li>Dapat diukur</li>
+                            </ul>
+                            <p class="text-sm italic">Contoh: tinggi badan dan berat badan</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow border-t-4 border-brand-accent">
+                            <h4 class="font-bold text-brand-accent mb-2">2. Perkembangan:</h4>
+                            <ul>
+                                <li>Berkaitan dengan kemampuan tubuh</li>
+                                <li>Dilihat dari kemampuan yang dimiliki</li>
+                            </ul>
+                            <p class="text-sm italic">Contoh: Belajar membaca dan berjalan</p>
+                        </div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-xl border border-yellow-200 mt-6 text-center shadow-inner">
+                        <strong class="text-yellow-700 block mb-2"><i class="fas fa-lightbulb"></i> Kesimpulan:</strong>
+                        Pertumbuhan membuat tubuh menjadi lebih besar. Sedangkan perkembangan membuat seseorang mampu melakukan lebih banyak hal.
+                    </div>
+                `,
+                quiz: [
+                    { q: "Perubahan ukuran tubuh yang dapat diukur dengan angka disebut...", opts: ["Pertumbuhan", "Perkembangan", "Penyusutan", "Pergerakan"], ans: 0, exp: "Pertumbuhan berkaitan dengan ukuran fisik yang bisa diukur." },
+                    { q: "Manakah yang merupakan contoh perkembangan?", opts: ["Tinggi badan bertambah", "Rambut memanjang", "Bayi mulai bisa berjalan", "Berat badan naik"], ans: 2, exp: "Berjalan adalah bertambahnya 'kemampuan', yang merupakan ciri perkembangan." },
+                    { q: "Tinggi Adi bertambah dari 110 cm menjadi 145 cm. Ini adalah contoh...", opts: ["Perkembangan", "Pertumbuhan", "Kepintaran", "Kemampuan"], ans: 1, exp: "Bertambah tinggi bisa diukur, sehingga itu pertumbuhan." },
+                    { q: "Ciri utama perkembangan adalah...", opts: ["Bisa ditimbang", "Bisa diukur tingginya", "Bertambahnya kemampuan/keterampilan", "Hanya terjadi pada rambut"], ans: 2, exp: "Perkembangan dilihat dari apa yang bisa dilakukan seseorang." },
+                    { q: "Anak yang awalnya belum bisa menulis lalu jadi bisa menulis cerita mengalami...", opts: ["Pertumbuhan", "Penyakit", "Kelemahan", "Perkembangan"], ans: 3, exp: "Kemampuan menulis adalah perkembangan." }
+                ]
+            },
+            2: {
+                title: "Subbab 2 - Sistem Pencernaan",
+                videoEmbed: "https://www.youtube.com/embed/xMrH3agbMYs?si=Lk1se151BKtvlRTh",
+                videoUrl: "https://youtu.be/xMrH3agbMYs",
+                gameIcon: "🧠",
+                gameTitle: "Kuis Pencernaan",
+                materi: `
+                    <h3>Mengapa Kita Perlu Makan?</h3>
+                    <p>Tubuh manusia membutuhkan makanan untuk:</p>
+                    <ol>
+                        <li>Mendapatkan energi untuk bergerak</li>
+                        <li>Membantu tubuh tumbuh</li>
+                        <li>Menjaga tubuh tetap sehat</li>
+                        <li>Makanan yang kita makan akan diolah oleh tubuh melalui sistem pencernaan.</li>
+                    </ol>
+
+                    <h3>Apa Itu Sistem Pencernaan?</h3>
+                    <p>Sistem pencernaan adalah kumpulan organ di dalam tubuh yang berkeja untuk mengolah makanan agar dapat digunakan oleh tubuh.</p>
+                    <p>Organ-organ tersebut antara lain:</p>
+                    <ol>
+                        <li>Mulut</li>
+                        <li>Kerongkongan</li>
+                        <li>Lambung</li>
+                        <li>Usus halus</li>
+                        <li>Usus besar</li>
+                    </ol>
+                    <p>Organ-organ ini bekerja sama untuk:</p>
+                    <ol>
+                        <li>Menghancurkan makanan</li>
+                        <li>Menyerap zat gizi dari makanan</li>
+                        <li>Mengeluarkan sisa makanan dari tubuh</li>
+                    </ol>
+
+                    <h3>A. Zat Gizi dari Makanan</h3>
+                    <p>Makanan yang kita makan mengandung zat gizi. Zat gizi adalah bagian dari makanan yang dibutuhkan tubuh untuk energi, pertumbuhan, dan kesehatan.</p>
+                    <img src="Images/img3.jfif" alt="Ilustrasi Zat Gizi">
+                    <p>Beberapa contoh zat gizi yaitu:</p>
+                    <ol>
+                        <li><strong>Karbohidrat</strong><br>Memberi energi untuk tubuh. Contoh makanan: nasi, roti, dan kentang.</li>
+                        <li><strong>Protein</strong><br>Membantu pertumbuhan dan memperbaiki bagian tubuh yang rusak. Contoh makanan: telur, ikan, tempe, tahu, dan daging.</li>
+                        <li><strong>Vitamin dan mineral</strong><br>Membantu tubuh tetap sehat. Contoh makanan: sayur dan buah seperti bayam, wortel, jeruk, dan pisang.</li>
+                    </ol>
+
+                    <h3>B. Organ-Organ Sistem Pencernaan</h3>
+                    <p>Berikut adalah organ yang bekerja dalam sistem pencernaan manusia.</p>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">1. Mulut</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Mouth Model 2021" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/22ffe0a321ff429abd45dab61f31427b/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Mulut adalah tempat masuknya makanan ke dalam tubuh. Di dalam mulut terdapat:</p>
+                        <ol>
+                            <li>Gigi: untuk mengunyah makanan</li>
+                            <li>Lidah: untuk membantu menggerakkan makanan</li>
+                            <li>Air liur: untuk melembutkan makanan</li>
+                        </ol>
+                        <p>Makanan yang dikunyah akan menjadi lebih halus sehingga mudah dicerna.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">2. Kerongkongan</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Kerongkongan" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/f480af44858444b2a227646b59a9c9ca/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Kerongkongan adalah saluran yang menghubungkan mulut dengan lambung. Makanan yang sudah dikunyah akan bergerak melalui kerongkongan menuju lambung.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">3. Lambung</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Stomach Cross Section Anatomy" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/7148476c702340aab6a6579124103ea9/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Lambung berfungsi untuk:</p>
+                        <ol>
+                            <li>Menampung makanan sementara</li>
+                            <li>Menghancurkan makanan</li>
+                            <li>Mencampur makanan dengan cairan lambung</li>
+                        </ol>
+                        <p>Di lambung, makanan menjadi lebih lembut.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">4. Usus halus</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Small Intestine" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/2b240455e58144598f33842c3a3ef2f8/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Usus halus berfungsi untuk menyerap zat gizi dari makanan. Zat gizi tersebut kemudian dibawa oleh darah ke seluruh tubuh untuk:</p>
+                        <ol>
+                            <li>Memberi energi</li>
+                            <li>Membantu pertumbuhan</li>
+                            <li>Menjaga kesehatan tubuh</li>
+                        </ol>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">5. Usus besar</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Colon" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/a8fef0b528104d5db20e703f7149cb5b/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Usus besar berfungsi untuk:</p>
+                        <ol>
+                            <li>Menyerap air dari sisa makanan</li>
+                            <li>Membentuk sisa makanan menjadi kotoran</li>
+                        </ol>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">6. Anus</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Organ Organ Pencernaan Manusia zick" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/5d4382eb486e4135b4a1cede840c4951/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Anus adalah tempat keluarnya sisa makanan dari tubuh. Sisa makanan dikeluarkan melalui proses buang air besar.</p>
+                    </div>
+
+                    <h3>C. Urutan Perjalanan Makanan</h3>
+                    <div class="sketchfab-embed-wrapper"> <iframe title="Human Digestive System (detachable organ)" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/053bab50888840afbbe24c361887c8f9/embed?autostart=1&transparent=1"> </iframe> </div>
+                    <p>Makanan bergerak melalui organ pencernaan dengan urutan berikut:</p>
+                    <div class="bg-brand text-white p-4 rounded-xl text-center font-bold font-heading text-lg my-4 shadow-lg">
+                        Mulut <i class="fas fa-arrow-right mx-1"></i> Kerongkongan <i class="fas fa-arrow-right mx-1"></i> Lambung <i class="fas fa-arrow-right mx-1"></i> Usus Halus <i class="fas fa-arrow-right mx-1"></i> Usus Besar <i class="fas fa-arrow-right mx-1"></i> Anus
+                    </div>
+                `,
+                quiz: [
+                    { q: "Organ pertama tempat masuknya makanan adalah...", opts: ["Lambung", "Kerongkongan", "Mulut", "Usus"], ans: 2, exp: "Makanan pertama kali masuk dan dikunyah di dalam mulut." },
+                    { q: "Organ yang bertugas menyerap zat gizi adalah...", opts: ["Usus halus", "Lambung", "Usus besar", "Kerongkongan"], ans: 0, exp: "Usus halus menyerap nutrisi penting untuk diedarkan darah." },
+                    { q: "Makanan penghasil energi utama bagi tubuh mengandung...", opts: ["Vitamin", "Mineral", "Karbohidrat", "Air"], ans: 2, exp: "Karbohidrat seperti nasi memberi energi agar kita bisa beraktivitas." },
+                    { q: "Air dari sisa makanan diserap oleh...", opts: ["Usus halus", "Usus besar", "Lambung", "Anus"], ans: 1, exp: "Usus besar bertugas menyerap sisa air sebelum dibuang." },
+                    { q: "Urutan pencernaan yang benar adalah...", opts: ["Mulut-Lambung-Usus", "Mulut-Kerongkongan-Lambung-Usus", "Lambung-Mulut-Usus", "Kerongkongan-Mulut"], ans: 1, exp: "Makanan masuk mulut, turun ke kerongkongan, dicerna lambung, lalu ke usus." }
+                ]
+            },
+            3: {
+                title: "Subbab 3 - Sistem Pernapasan",
+                videoEmbed: "https://www.youtube.com/embed/fchqUpcDRKw?si=NFsWgAqbhGT7fM6q",
+                videoUrl: "https://youtu.be/fchqUpcDRKw",
+                gameIcon: "🧠",
+                gameTitle: "Kuis Pernapasan",
+                materi: `
+                    <h3>A. Mengapa Kita Perlu Bernapas?</h3>
+                    <p>Semua makhluk hidup seperti manusia, hewan, dan tumbuhan membutuhkan udara untuk hidup. Manusia bernapas untuk mengambil oksigen dari udara.</p>
+                    <p>Oksigen sangat penting bagi tubuh karena digunakan untuk:</p>
+                    <ul>
+                        <li>menghasilkan energi agar tubuh bisa bergerak</li>
+                        <li>membantu kerja otak agar kita bisa berpikir</li>
+                        <li>membantu organ tubuh bekerja dengan baik</li>
+                        <li>menjaga tubuh tetap hidup</li>
+                    </ul>
+                    <p>Saat kita bernapas, udara masuk ke dalam tubuh melalui hidung. Udara tersebut mengandung oksigen yang dibutuhkan oleh tubuh. Jika manusia tidak mendapatkan oksigen dalam beberapa menit saja, tubuh akan mengalami gangguan karena sel-sel tubuh tidak bisa bekerja dengan baik. Itulah sebabnya bernapas sangat penting untuk kehidupan manusia.</p>
+
+                    <h3>B. Apa Itu Sistem Pernapasan?</h3>
+                    <p>Sistem pernapasan adalah proses masuknya udara ke dalam tubuh dan keluarnya udara dari tubuh. Udara yang kita hirup disebut oksigen, sedangkan udara yang kita keluarkan disebut karbon dioksida. Proses ini terjadi terus-menerus selama kita hidup.</p>
+                    <p>Contohnya saat kita:</p>
+                    <ol>
+                        <li>bernapas saat tidur</li>
+                        <li>bernapas saat berlari</li>
+                        <li>bernapas saat bermain</li>
+                    </ol>
+                    <p>Tubuh kita secara otomatis akan terus bernapas tanpa harus diperintah. Sistem pernapasan juga membantu tubuh untuk:</p>
+                    <ul>
+                        <li>menjaga keseimbangan oksigen dan karbon dioksida</li>
+                        <li>membantu tubuh menghasilkan energi</li>
+                        <li>menjaga tubuh tetap sehat.</li>
+                    </ul>
+
+                    <h3>C. Organ-Organ Pernapasan</h3>
+                    <div class="sketchfab-embed-wrapper"> <iframe title="Sistem Pernapasan Manusia" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/4f3431d0740043bd94c2121e5d654d3a/embed?autostart=1&transparent=1"> </iframe> </div>
+                    
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">1. Hidung</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Anatomi Hidung (Nose Anatomy)" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/8451417e97bd49e7ba90def247715fe2/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Hidung adalah pintu masuk udara. Di dalam hidung terdapat:</p>
+                        <ul>
+                            <li>rambut hidung &rarr; menyaring debu</li>
+                            <li>lendir &rarr; menangkap kuman</li>
+                            <li>pembuluh darah &rarr; menghangatkan udara</li>
+                            <li>saraf penciuman &rarr; membantu kita mencium bau</li>
+                        </ul>
+                        <p>Udara yang masuk akan menjadi lebih bersih dan hangat, sehingga paru-paru tidak rusak. Jika udara sangat kotor, tubuh akan:</p>
+                        <ul>
+                            <li>bersin</li>
+                            <li>batuk</li>
+                            <li>hidung berair</li>
+                        </ul>
+                        <p>Itu tanda tubuh sedang membersihkan saluran napas.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">2. Tenggorokan</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Trakea" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/546a57d449fd401f8dad1717134a427d/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Setelah udara masuk melalui hidung, udara akan melewati tenggorokan. Tenggorokan adalah saluran udara yang menghubungkan hidung dengan paru-paru. Di dalam tenggorokan terdapat beberapa bagian penting, yaitu:</p>
+                        <p><strong>a. Faring</strong><br>Faring adalah bagian atas tenggorokan. Faring menjadi jalan bersama bagi udara dan makanan. Udara menuju paru-paru, Makanan menuju lambung. Karena itu, saat makan kita tidak boleh sambil berbicara agar tidak tersedak.</p>
+                        <p><strong>b. Laring</strong><br>Laring disebut juga kotak suara. Fungsi laring yaitu membantu kita berbicara, menghasilkan suara, menjadi jalan udara menuju paru-paru. Di dalam laring terdapat pita suara yang akan bergetar saat kita berbicara.</p>
+                        <p><strong>c. Trakea</strong><br>Trakea disebut juga batang tenggorokan. Fungsi trakea yaitu menyalurkan udara ke paru-paru, membantu menyaring kotoran dengan lendir dan rambut halus. Trakea berbentuk seperti pipa yang kuat karena dilindungi cincin tulang rawan.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">3. Paru-Paru</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Human Respiratory System Breathing Animation" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/50216e5e7716436c8153ad05a732fecb/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Paru-paru adalah organ utama dalam sistem pernapasan manusia. Fungsi paru-paru adalah mengambil oksigen dari udara dan mengeluarkan karbon dioksida dari tubuh. Paru-paru berjumlah dua, yaitu paru-paru kanan dan paru-paru kiri. Paru-paru kanan lebih besar karena di sebelah kiri ada jantung.</p>
+                        <p>Paru-paru terletak di dalam rongga dada dan dilindungi oleh:</p>
+                        <ul>
+                            <li>tulang rusuk &rarr; melindungi dari benturan</li>
+                            <li>otot dada &rarr; membantu paru-paru mengembang dan mengempis</li>
+                            <li>diafragma &rarr; otot di bawah paru-paru yang membantu proses bernapas</li>
+                        </ul>
+                        <p>Saat menarik napas, diafragma turun sehingga paru-paru mengembang. Saat menghembuskan napas, diafragma naik sehingga paru-paru mengempis.</p>
+                        <p><strong>Bagian-Bagian di Dalam Paru-Paru</strong><br>Udara yang kita hirup akan melewati beberapa bagian berikut:</p>
+                        <ol>
+                            <li><strong>Bronkus:</strong> cabang dari tenggorokan yang masuk ke paru-paru kanan dan kiri. Fungsinya menyalurkan udara ke dalam paru-paru.</li>
+                            <li><strong>Bronkiolus:</strong> cabang kecil dari bronkus. Fungsinya menyalurkan udara ke kantung udara.</li>
+                            <li><strong>Alveolus:</strong> kantung udara sangat kecil di paru-paru. Di sinilah terjadi pertukaran gas: oksigen masuk ke darah, karbon dioksida keluar dari darah. Darah yang membawa oksigen akan mengedarkannya ke seluruh tubuh.</li>
+                        </ol>
+                    </div>
+
+                    <h3>D. Proses Pernapasan</h3>
+                    <p>Proses pernapasan manusia terjadi dalam dua tahap utama.</p>
+                    <img src="Images/img4.jfif" alt="Proses Inspirasi dan Ekspirasi">
+                    <div class="grid md:grid-cols-2 gap-4 mt-4">
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                            <h4 class="font-bold text-brand mb-2">1. Inspirasi (Menarik Napas)</h4>
+                            <p>Inspirasi adalah proses menarik udara masuk ke dalam paru-paru. Saat kita menarik napas:</p>
+                            <ul class="text-sm">
+                                <li>dada mengembang</li>
+                                <li>paru-paru membesar</li>
+                                <li>udara masuk ke dalam paru-paru</li>
+                            </ul>
+                            <p class="text-sm mt-2">Oksigen dari udara kemudian masuk ke dalam darah.<br>Contoh kegiatan inspirasi: menarik napas dalam-dalam, bernapas saat berolahraga.</p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                            <h4 class="font-bold text-red-500 mb-2">2. Ekspirasi (Menghembuskan Napas)</h4>
+                            <p>Ekspirasi adalah proses mengeluarkan udara dari paru-paru. Saat kita menghembuskan napas:</p>
+                            <ul class="text-sm">
+                                <li>dada kembali mengecil</li>
+                                <li>paru-paru mengempis</li>
+                                <li>karbon dioksida keluar dari tubuh</li>
+                            </ul>
+                            <p class="text-sm mt-2">Karbon dioksida adalah gas sisa yang tidak dibutuhkan tubuh.</p>
+                        </div>
+                    </div>
+
+                    <h3>E. Cara Menjaga Kesehatan Pernapasan</h3>
+                    <p>Agar paru-paru tetap sehat dan dapat bekerja dengan baik, kita harus menjaga kesehatan sistem pernapasan. Beberapa cara yang dapat dilakukan antara lain:</p>
+                    <ul class="columns-1 md:columns-2 gap-4 mt-4">
+                        <li><i class="fas fa-check text-green-500 mr-2"></i> rajin berolahraga agar paru-paru kuat</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i> menghindari asap rokok</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i> memakai masker saat udara berdebu</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i> menjaga kebersihan lingkungan</li>
+                        <li><i class="fas fa-check text-green-500 mr-2"></i> menghirup udara segar di tempat terbuka</li>
+                    </ul>
+                    <p>Jika kita menjaga kesehatan pernapasan, tubuh akan menjadi lebih sehat dan kuat.</p>
+                `,
+                quiz: [
+                    { q: "Gas yang kita hirup saat bernapas adalah...", opts: ["Karbon dioksida", "Nitrogen", "Oksigen", "Helium"], ans: 2, exp: "Oksigen sangat dibutuhkan tubuh untuk energi." },
+                    { q: "Debu di udara yang kita hirup akan disaring oleh...", opts: ["Paru-paru", "Rambut hidung", "Kerongkongan", "Lidah"], ans: 1, exp: "Rambut hidung mencegah debu dan kotoran masuk ke paru-paru." },
+                    { q: "Tempat pertukaran gas oksigen dan karbon dioksida adalah...", opts: ["Alveolus", "Hidung", "Trakea", "Bronkus"], ans: 0, exp: "Alveolus adalah kantung udara kecil di paru-paru tempat pertukaran gas." },
+                    { q: "Proses menghembuskan napas mengeluarkan gas...", opts: ["Oksigen", "Karbon monoksida", "Hidrogen", "Karbon dioksida"], ans: 3, exp: "Karbon dioksida adalah gas sisa yang harus dibuang." },
+                    { q: "Batang tenggorokan disebut juga...", opts: ["Laring", "Faring", "Trakea", "Bronkus"], ans: 2, exp: "Trakea adalah pipa kuat yang menyalurkan udara ke paru-paru." }
+                ]
+            },
+            4: {
+                title: "Subbab 4 - Sistem Peredaran Darah",
+                videoEmbed: "https://www.youtube.com/embed/_vMIvibgEcg?si=qg9GA9BeUd967yWe",
+                videoUrl: "https://youtu.be/_vMIvibgEcg",
+                gameIcon: "🧠",
+                gameTitle: "Kuis Peredaran Darah",
+                materi: `
+                    <h3>A. Mengapa Darah Penting?</h3>
+                    <p>Darah adalah bagian penting dari tubuh manusia. Darah berfungsi untuk mengangkut oksigen dan zat makanan ke seluruh tubuh. Setiap organ tubuh membutuhkan oksigen dan nutrisi agar dapat bekerja dengan baik.</p>
+                    <p>Tanpa darah:</p>
+                    <ul>
+                        <li>tubuh tidak mendapatkan oksigen</li>
+                        <li>organ tubuh tidak bisa bekerja</li>
+                        <li>manusia tidak dapat bertahan hidup</li>
+                    </ul>
+                    <p>Darah terus mengalir ke seluruh tubuh setiap saat.</p>
+
+                    <h3>C. Organ-Organ Peredaran Darah</h3>
+                    <p>Sistem peredaran darah terdiri dari beberapa organ utama.</p>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">1. Jantung</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="3d Animated Realistic Human Heart V1.0" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/a70c0c47fe4b4bbfabfc8f445365d5a4/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Jantung adalah organ yang berfungsi memompa darah ke seluruh tubuh. Jantung bekerja tanpa henti sejak kita lahir sampai kita meninggal.</p>
+                        <p>Ciri-ciri jantung:</p>
+                        <ul>
+                            <li>berada di dalam dada</li>
+                            <li>ukurannya kira-kira sebesar kepalan tangan</li>
+                            <li>berdetak sekitar 60–100 kali per menit</li>
+                        </ul>
+                        <p>Detak jantung membantu mendorong darah mengalir melalui pembuluh darah.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">2. Pembuluh Darah</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Medical view - Vein + Artery" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/c26e0f2e75fe4087aa8c4ecee2cad1aa/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Pembuluh darah adalah saluran tempat darah mengalir di dalam tubuh. Ada dua jenis pembuluh darah utama:</p>
+                        <ol>
+                            <li>Arteri membawa darah keluar dari jantung ke seluruh tubuh</li>
+                            <li>Vena membawa darah kembali ke jantung</li>
+                        </ol>
+                        <p>Pembuluh darah tersebar di seluruh tubuh seperti jaringan jalan.</p>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl my-6 border border-gray-200">
+                        <h4 class="font-bold text-xl text-brand mb-2">3. Darah</h4>
+                        <div class="sketchfab-embed-wrapper"> <iframe title="Blood Cells" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/41b77c12ff05461b8cd4827facc16ddd/embed?autostart=1&transparent=1"> </iframe> </div>
+                        <p>Darah terdiri dari beberapa bagian, yaitu:</p>
+                        <ul>
+                            <li>sel darah merah &rarr; membawa oksigen</li>
+                            <li>sel darah putih &rarr; melawan kuman</li>
+                            <li>plasma darah &rarr; cairan tempat sel darah berada</li>
+                        </ul>
+                        <p>Fungsi darah antara lain:</p>
+                        <ul>
+                            <li>mengangkut oksigen</li>
+                            <li>membawa zat makanan</li>
+                            <li>melawan penyakit</li>
+                            <li>membantu penyembuhan luka</li>
+                        </ul>
+                    </div>
+
+                    <h3>D. Proses Peredaran Darah</h3>
+                    <div class="sketchfab-embed-wrapper"> <iframe title="large circulation and small circulation" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/712ccb49ecb44b589a695974f16d8fcd/embed?autostart=1&transparent=1"> </iframe> </div>
+                    <p>Perjalanan darah dalam tubuh terjadi secara terus-menerus. Alurnya adalah:</p>
+                    <div class="bg-red-50 text-red-700 p-4 rounded-xl text-center font-bold font-heading text-lg my-4 border border-red-200">
+                        Jantung <i class="fas fa-arrow-right mx-1"></i> Pembuluh darah <i class="fas fa-arrow-right mx-1"></i> Seluruh tubuh <i class="fas fa-arrow-right mx-1"></i> Kembali ke jantung
+                    </div>
+                    <p>Proses ini terjadi tanpa henti setiap saat. Saat kita berolahraga, jantung akan berdetak lebih cepat karena tubuh membutuhkan lebih banyak oksigen.</p>
+
+                    <h3>E. Cara Menjaga Kesehatan Jantung dan Darah</h3>
+                    <p>Agar sistem peredaran darah tetap sehat, kita harus menjaga gaya hidup sehat. Beberapa cara yang bisa dilakukan antara lain:</p>
+                    <ul class="columns-1 md:columns-2 gap-4 mt-4">
+                        <li><i class="fas fa-heart text-red-500 mr-2"></i> rajin berolahraga</li>
+                        <li><i class="fas fa-heart text-red-500 mr-2"></i> makan makanan sehat seperti sayur dan buah</li>
+                        <li><i class="fas fa-heart text-red-500 mr-2"></i> tidak terlalu banyak makan makanan berlemak</li>
+                        <li><i class="fas fa-heart text-red-500 mr-2"></i> minum air putih yang cukup</li>
+                        <li><i class="fas fa-heart text-red-500 mr-2"></i> tidur yang cukup</li>
+                        <li><i class="fas fa-heart text-red-500 mr-2"></i> menghindari stres</li>
+                    </ul>
+                    <p>Dengan menjaga kesehatan jantung dan darah, tubuh akan menjadi lebih kuat dan sehat.</p>
+                `,
+                quiz: [
+                    { q: "Organ yang berfungsi memompa darah ke seluruh tubuh adalah...", opts: ["Paru-paru", "Ginjal", "Jantung", "Hati"], ans: 2, exp: "Jantung memompa darah tanpa henti." },
+                    { q: "Pembuluh darah yang membawa darah keluar dari jantung disebut...", opts: ["Vena", "Arteri", "Kapiler", "Selang"], ans: 1, exp: "Arteri (Nadi) bertugas mengantar darah menjauhi jantung." },
+                    { q: "Bagian darah yang bertugas membawa oksigen adalah...", opts: ["Sel darah putih", "Plasma", "Sel darah merah", "Trombosit"], ans: 2, exp: "Sel darah merah (eritrosit) mengikat oksigen untuk diedarkan." },
+                    { q: "Bagian darah yang melawan kuman penyakit adalah...", opts: ["Sel darah putih", "Sel darah merah", "Plasma", "Urat"], ans: 0, exp: "Sel darah putih adalah pasukan imun tubuh kita." },
+                    { q: "Saat olahraga, detak jantung akan...", opts: ["Berhenti", "Lebih lambat", "Sama saja", "Lebih cepat"], ans: 3, exp: "Jantung berdetak cepat untuk memompa lebih banyak oksigen ke otot." }
+                ]
+            }
+        };
+
+        // Kumpulkan 20 Pertanyaan untuk Evaluasi
+        let soalEvaluasi = [];
+        for(let i=1; i<=4; i++) {
+            soalEvaluasi = soalEvaluasi.concat(dataMateri[i].quiz);
+        }
+
+        // 2. AWALAN & LOADING SCREEN
+        document.addEventListener('DOMContentLoaded', () => {
+            const loader = document.getElementById('loading-screen');
+            if (loader) {
+                // Diperlama 2.5 detik sesuai permintaan
+                setTimeout(() => {
+                    loader.style.opacity = '0';
+                    loader.style.pointerEvents = 'none';
+                    setTimeout(() => { loader.style.display = 'none'; }, 300);
+                }, 2500); 
+            }
+            
+            dragElement(document.getElementById("chatbot-window"));
+            setTimeout(() => { injectEvaluasiGame(); }, 3000); // Evaluasi dirender paling terakhir
+        });
+
+        // 3. FUNGSI NAVIGASI & SIDEBAR
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        
+        function toggleSidebar() {
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.add('opacity-100'), 10);
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.remove('opacity-100');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        // FUNGSI UNTUK MENYEMBUNYIKAN AI SAAT KUIS/EVALUASI
+        function hideAIChatbot() {
+            const fab = document.getElementById('chatbot-fab');
+            const win = document.getElementById('chatbot-window');
+            if(fab) fab.style.display = 'none';
+            if(win) {
+                win.classList.add('hidden');
+                win.classList.remove('flex');
+            }
+        }
+
+        // FUNGSI UNTUK MENAMPILKAN KEMBALI AI
+        function showAIChatbot() {
+            const fab = document.getElementById('chatbot-fab');
+            if(fab) fab.style.display = 'block';
+        }
+
+        function navigate(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            const targetView = document.getElementById(`view-${viewName}`);
+            if(targetView) {
+                targetView.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            if(!sidebar.classList.contains('-translate-x-full')) toggleSidebar();
+            
+            // Sembunyikan AI saat Evaluasi, tampilkan di menu lain
+            if(viewName === 'evaluasi') {
+                hideAIChatbot();
+            } else if (viewName === 'home' || viewName === 'profil') {
+                showAIChatbot();
+            }
+        }
+
+        // 4. MATERI & YOUTUBE
+        let currentMateriId = null;
+
+        function loadMateri(id) {
+            currentMateriId = id; 
+            const data = dataMateri[id];
+            
+            document.getElementById('subbab-title').innerText = data.title;
+            document.getElementById('materi-inner-content').innerHTML = data.materi;
+            document.getElementById('ai-summary-box').classList.add('hidden');
+            
+            // Set URL YouTube Penuh (Tanpa modifikasi agar aman)
+            document.getElementById('iframe-video').src = data.videoEmbed;
+            document.getElementById('alt-video-link').href = data.videoUrl;
+            
+            // Siapkan Kuis Subbab Native
+            setupNativeQuiz(id);
+
+            navigate('belajar');
+            switchTab('materi');
+        }
+
+        function switchTab(tabName) {
+            ['materi', 'video', 'game'].forEach(t => {
+                document.getElementById(`tab-${t}`).className = 'flex-1 py-4 text-center font-bold text-gray-400 border-b-4 border-transparent hover:text-brand transition-colors flex items-center justify-center gap-2 hover:bg-gray-100';
+                document.getElementById(`content-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`tab-${tabName}`).className = 'flex-1 py-4 text-center font-bold text-brand border-b-4 border-brand transition-colors flex items-center justify-center gap-2 hover:bg-gray-100 bg-white';
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+
+            // Sembunyikan AI saat buka tab Kuis (game) agar tidak nyontek
+            if(tabName === 'game') {
+                hideAIChatbot();
+            } else {
+                showAIChatbot();
+            }
+        }
+
+        function loadEvaluasi() {
+            navigate('evaluasi');
+        }
+
+        // 5. SISTEM NATIVE KUIS (KILAT & BEBAS BUG)
+        let activeQuiz = [];
+        let currentQIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        function setupNativeQuiz(id) {
+            const data = dataMateri[id];
+            activeQuiz = [...data.quiz].sort(() => Math.random() - 0.5); // Acak soal
+            
+            document.getElementById('game-icon').innerText = data.gameIcon;
+            document.getElementById('game-judul').innerText = data.gameTitle;
+            
+            document.getElementById('game-start-screen').classList.remove('hidden');
+            document.getElementById('game-play-screen').classList.add('hidden');
+            document.getElementById('game-result-screen').classList.add('hidden');
+        }
+
+        function startNativeQuiz() {
+            currentQIndex = 0;
+            score = 0;
+            document.getElementById('game-start-screen').classList.add('hidden');
+            document.getElementById('game-result-screen').classList.add('hidden');
+            document.getElementById('game-play-screen').classList.remove('hidden');
+            document.getElementById('game-play-screen').classList.add('flex');
+            renderNativeQuestion();
+        }
+
+        function renderNativeQuestion() {
+            isAnswered = false;
+            const q = activeQuiz[currentQIndex];
+            
+            document.getElementById('game-counter').innerText = `Soal ${currentQIndex + 1}/${activeQuiz.length}`;
+            document.getElementById('game-score').innerText = score;
+            document.getElementById('game-progress').style.width = `${((currentQIndex) / activeQuiz.length) * 100}%`;
+            
+            document.getElementById('game-question').innerText = q.q;
+            document.getElementById('game-feedback').classList.add('hidden');
+            document.getElementById('game-next-btn').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('game-options');
+            optionsContainer.innerHTML = '';
+
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'game-btn w-full text-left p-4 rounded-xl font-bold text-gray-700 bg-white';
+                btn.innerText = opt;
+                btn.onclick = () => selectNativeOption(idx, q.ans, q.exp, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectNativeOption(selectedIdx, correctIdx, explanation, btnElem) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const isCorrect = selectedIdx === correctIdx;
+            if (isCorrect) score += 20;
+
+            const allBtns = document.getElementById('game-options').children;
+            for (let i = 0; i < allBtns.length; i++) {
+                allBtns[i].disabled = true;
+                if (i === correctIdx) {
+                    allBtns[i].classList.add('correct');
+                } else if (i === selectedIdx && !isCorrect) {
+                    allBtns[i].classList.add('wrong');
+                } else {
+                    allBtns[i].style.opacity = '0.5';
+                }
+            }
+
+            const feedback = document.getElementById('game-feedback');
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                feedback.className = 'p-4 rounded-xl mt-4 text-center font-bold bg-green-100 text-green-700 border-2 border-green-300';
+                feedback.innerText = "🎉 Benar! " + explanation;
+            } else {
+                feedback.className = 'p-4 rounded-xl mt-4 text-center font-bold bg-red-100 text-red-700 border-2 border-red-300';
+                feedback.innerText = "❌ Salah! " + explanation;
+            }
+
+            document.getElementById('game-score').innerText = score;
+            const nextBtn = document.getElementById('game-next-btn');
+            nextBtn.classList.remove('hidden');
+            if (currentQIndex === activeQuiz.length - 1) {
+                nextBtn.innerText = "Lihat Hasil 🏆";
+            } else {
+                nextBtn.innerText = "Lanjut Soal Berikutnya ➡️";
+            }
+        }
+
+        function nextNativeQuestion() {
+            currentQIndex++;
+            if (currentQIndex >= activeQuiz.length) {
+                document.getElementById('game-play-screen').classList.remove('flex');
+                document.getElementById('game-play-screen').classList.add('hidden');
+                document.getElementById('game-result-screen').classList.remove('hidden');
+                
+                document.getElementById('result-score-final').innerText = score;
+                document.getElementById('result-emoji').innerText = score >= 80 ? "🏆" : (score >= 60 ? "⭐" : "💪");
+            } else {
+                renderNativeQuestion();
+            }
+        }
+
+        // 6. FUNGSI LAYAR PENUH
+        let isRotated = false;
+
+        function openFullscreenMedia(containerId) {
+            const container = document.getElementById(containerId);
+            const controls = document.getElementById('controls-' + containerId);
+            
+            container.classList.add('fixed', 'inset-0', 'z-[100]', 'w-full', 'h-full', 'bg-black', 'rounded-none', 'border-0');
+            container.classList.remove('aspect-video', 'h-[600px]', 'h-[700px]', 'rounded-2xl', 'border-4', 'relative');
+            
+            container.style.height = '100%';
+            container.style.width = '100%';
+            
+            if (controls) controls.classList.remove('hidden');
+            
+            if (container.requestFullscreen) container.requestFullscreen().catch(e => console.log(e));
+            else if (container.webkitRequestFullscreen) container.webkitRequestFullscreen();
+            else if (container.msRequestFullscreen) container.msRequestFullscreen();
+        }
+
+        function closeFullscreenMedia(containerId) {
+            const container = document.getElementById(containerId);
+            const controls = document.getElementById('controls-' + containerId);
+            
+            if (isRotated) rotateMedia(containerId); 
+
+            container.classList.remove('fixed', 'inset-0', 'z-[100]', 'w-full', 'h-full', 'bg-black', 'rounded-none', 'border-0');
+            container.classList.add('relative', 'rounded-2xl', 'border-4');
+            
+            container.style.height = ''; container.style.width = ''; container.style.transform = '';
+            
+            if(containerId.includes('video')) container.classList.add('aspect-video', 'border-brand-light');
+            else if(containerId.includes('native-game')) container.classList.add('h-[600px]', 'border-brand-accent');
+            else if(containerId.includes('evaluasi')) container.classList.add('h-[700px]', 'border-white');
+            
+            if (controls) controls.classList.add('hidden');
+            
+            if (document.fullscreenElement) document.exitFullscreen().catch(e=>e);
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+
+        function rotateMedia(containerId) {
+            const container = document.getElementById(containerId);
+            if (!isRotated) {
+                if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>applyCSSRotation(container, true));
+                else applyCSSRotation(container, true);
+                isRotated = true;
+            } else {
+                if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+                applyCSSRotation(container, false);
+                isRotated = false;
+            }
+        }
+
+        function applyCSSRotation(container, rotate) {
+            if (rotate) {
+                const w = window.innerWidth; const h = window.innerHeight;
+                container.style.width = h + 'px'; container.style.height = w + 'px';
+                container.style.transformOrigin = 'center center';
+                container.style.transform = `translate(${(w-h)/2}px, ${(h-w)/2}px) rotate(90deg)`;
+            } else {
+                container.style.width = '100%'; container.style.height = '100%'; container.style.transform = 'none';
+            }
+        }
+
+        // 7. GEMINI AI (RINGKAS & CHAT)
+        async function callGeminiAPI(prompt, systemInstruction = "") {
+            const apiKey = "";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+            if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            
+            for (let i = 0, delay = 1000; i < 5; i++) {
+                try {
+                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error();
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, error.";
+                } catch (e) {
+                    if (i === 4) return "Koneksi terputus. Pastikan internetmu stabil! 🌟";
+                    await new Promise(res => setTimeout(res, delay)); delay *= 2;
+                }
+            }
+        }
+
+        async function ringkasMateri() {
+            if (!currentMateriId) return;
+            const summaryBox = document.getElementById('ai-summary-box');
+            const summaryContent = document.getElementById('ai-summary-content');
+            summaryBox.classList.remove('hidden');
+            summaryContent.innerHTML = '<i class="fas fa-spinner fa-spin text-brand"></i> Dokter Bio menyusun ringkasan...';
+            const tempDiv = document.createElement('div'); tempDiv.innerHTML = dataMateri[currentMateriId].materi;
+            const plainText = tempDiv.textContent || tempDiv.innerText || "";
+            const instruksi = "Kamu Dokter Bio, asisten AI biologi SD. Ringkas materi berikut 2-3 kalimat sangat sederhana untuk anak 10 tahun, gaya ceria & ber-emoji.";
+            summaryContent.innerHTML = await callGeminiAPI(`Ringkas:\n\n${plainText}`, instruksi);
+        }
+
+        function toggleChatbot() {
+            const win = document.getElementById('chatbot-window');
+            if (win.classList.contains('hidden')) { win.classList.remove('hidden'); win.classList.add('flex'); } 
+            else { win.classList.add('hidden'); win.classList.remove('flex'); }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = '';
+            addChatBubble(msg, 'user');
+            const typingId = addChatBubble('<i class="fas fa-ellipsis-h fa-fade"></i> Dokter Bio mengetik...', 'ai');
+            const instruksi = "Kamu Dokter Bio, AI pembantu BIOMEXA untuk anak SD kelas 5. Jawab max 3 kalimat, ramah, pakai emoji. Jika di luar topik, arahkan balik ke biologi.";
+            const response = await callGeminiAPI(msg, instruksi);
+            document.getElementById(typingId).remove();
+            addChatBubble(response, 'ai');
+        }
+
+        function addChatBubble(text, sender) {
+            const container = document.getElementById('chat-messages');
+            const bubble = document.createElement('div');
+            bubble.className = `flex gap-2 items-end ${sender === 'user' ? 'justify-end' : ''}`;
+            const id = 'msg-' + Date.now(); bubble.id = id;
+            const innerClass = sender === 'user' ? 'bg-brand text-white p-3 rounded-2xl rounded-br-none max-w-[85%] text-sm shadow-sm font-semibold' : 'bg-blue-100 p-3 rounded-2xl rounded-bl-none max-w-[85%] text-sm text-gray-800 shadow-sm border border-blue-200 font-medium';
+            bubble.innerHTML = `<div class="${innerClass}">${text}</div>`;
+            container.appendChild(bubble); container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        // 8. DRAG CHATBOT LOGIC
+        function dragElement(elmnt) {
+            var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            const header = document.getElementById("chatbot-header");
+            header.onmousedown = dragMouseDown;
+            header.ontouchstart = dragTouchStart;
+
+            function dragMouseDown(e) {
+                e = e || window.event; e.preventDefault();
+                pos3 = e.clientX; pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+            }
+
+            function dragTouchStart(e) {
+                const touch = e.touches[0];
+                pos3 = touch.clientX; pos4 = touch.clientY;
+                document.ontouchend = closeDragElement;
+                document.ontouchmove = elementTouchDrag;
+            }
+
+            function elementDrag(e) {
+                e = e || window.event; e.preventDefault();
+                pos1 = pos3 - e.clientX; pos2 = pos4 - e.clientY;
+                pos3 = e.clientX; pos4 = e.clientY;
+                updatePosition(elmnt, pos1, pos2);
+            }
+
+            function elementTouchDrag(e) {
+                const touch = e.touches[0];
+                pos1 = pos3 - touch.clientX; pos2 = pos4 - touch.clientY;
+                pos3 = touch.clientX; pos4 = touch.clientY;
+                updatePosition(elmnt, pos1, pos2);
+            }
+            
+            function updatePosition(el, p1, p2) {
+                el.style.top = (el.offsetTop - p2) + "px";
+                el.style.left = (el.offsetLeft - p1) + "px";
+                el.style.bottom = "auto"; el.style.right = "auto";
+            }
+
+            function closeDragElement() {
+                document.onmouseup = null; document.onmousemove = null;
+                document.ontouchend = null; document.ontouchmove = null;
+            }
+        }
+
+        // 9. INJEKSI GAME EVALUASI AKHIR (Aman tanpa memblokir DOM Utama)
+        function injectEvaluasiGame() {
+            const evaluasiCode = `<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biology Quest - Game Pembelajaran</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"><\/script>
+  <script>
+    window.elementSdk = { init: (cfg) => { if(cfg.onConfigChange) cfg.onConfigChange(cfg.defaultConfig); } };
+    window.dataSdk = { init: async () => ({ isOk: true }), create: async () => ({ isOk: true }) };
+  <\/script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+    * { font-family: 'Fredoka', sans-serif; }
+    body, html { height: 100%; }
+    .app-wrapper { height: 100%; width: 100%; }
+    .game-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .card-hover { transition: all 0.3s ease; }
+    .card-hover:hover { transform: translateY(-8px); box-shadow: 0 12px 24px rgba(0,0,0,0.2); }
+    .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); transition: all 0.3s ease; }
+    .btn-primary:hover { transform: scale(1.05); box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .quiz-option { border: 3px solid #e5e7eb; transition: all 0.3s ease; cursor: pointer; }
+    .quiz-option:hover:not(.disabled) { border-color: #667eea; background-color: #f3f4f6; }
+    .quiz-option.selected { border-color: #667eea; background-color: #ede9fe; }
+    .quiz-option.correct { border-color: #22c55e; background-color: #dcfce7; }
+    .quiz-option.incorrect { border-color: #ef4444; background-color: #fee2e2; }
+    .quiz-option.disabled { opacity: 0.6; cursor: not-allowed; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-slide { animation: slideIn 0.5s ease forwards; }
+    .progress-bar { transition: width 0.3s ease; }
+    .topic-badge { display: inline-block; padding: 8px 12px; background: #ede9fe; color: #667eea; border-radius: 20px; font-size: 14px; font-weight: 600; margin: 4px; }
+  </style>
+ </head>
+ <body class="game-bg">
+  <div class="app-wrapper">
+   <div id="mainMenu" class="h-full flex items-center justify-center p-4">
+    <div class="text-center animate-slide">
+     <div class="text-6xl mb-4">🧬</div>
+     <h1 id="gameTitle" class="text-5xl font-bold text-white mb-4">Biology Quest</h1>
+     <p id="playerInstruction" class="text-xl text-white mb-8 max-w-lg">Mainkan game seru untuk belajar tentang Tubuh Manusia!</p>
+     <div class="bg-white rounded-lg p-8 max-w-md mx-auto shadow-2xl">
+      <input type="text" id="playerName" placeholder="Masukkan nama pemainmu..." class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg mb-4 text-lg focus:outline-none focus:border-purple-500" maxlength="30"> 
+      <button onclick="startGame()" class="btn-primary w-full text-white font-bold py-3 rounded-lg text-lg"> Mulai Bermain 🚀 </button>
+     </div>
+    </div>
+   </div>
+   <div id="topicMenu" class="hidden h-full overflow-auto p-4">
+    <div class="max-w-4xl mx-auto">
+     <div class="flex items-center justify-between mb-8">
+      <div>
+       <h2 class="text-3xl font-bold text-white">Pilih Topik</h2>
+       <p class="text-white text-lg mt-2">Halo, <span id="displayName" class="font-bold"></span>! 👋</p>
+      </div><button onclick="resetGame()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-bold"> Kembali </button>
+     </div>
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-xl p-6 card-hover cursor-pointer" onclick="selectTopic(1)"><div class="text-5xl mb-4">📏</div><h3 class="text-2xl font-bold text-gray-800 mb-2">Pertumbuhan</h3></div>
+      <div class="bg-white rounded-xl p-6 card-hover cursor-pointer" onclick="selectTopic(2)"><div class="text-5xl mb-4">🎯</div><h3 class="text-2xl font-bold text-gray-800 mb-2">Perkembangan</h3></div>
+      <div class="bg-white rounded-xl p-6 card-hover cursor-pointer" onclick="selectTopic(3)"><div class="text-5xl mb-4">🍽️</div><h3 class="text-2xl font-bold text-gray-800 mb-2">Pencernaan</h3></div>
+      <div class="bg-white rounded-xl p-6 card-hover cursor-pointer" onclick="selectTopic(4)"><div class="text-5xl mb-4">💨</div><h3 class="text-2xl font-bold text-gray-800 mb-2">Pernapasan</h3></div>
+      <div class="bg-white rounded-xl p-6 card-hover cursor-pointer" onclick="selectTopic(5)"><div class="text-5xl mb-4">❤️</div><h3 class="text-2xl font-bold text-gray-800 mb-2">Peredaran Darah</h3></div>
+     </div>
+     <div class="bg-white bg-opacity-90 rounded-xl p-6">
+      <div class="grid grid-cols-3 gap-4 text-center">
+       <div><div class="text-3xl font-bold text-purple-600" id="statsScore">0</div><div class="text-gray-600">Poin Total</div></div>
+       <div><div class="text-3xl font-bold text-purple-600" id="statsLevel">1</div><div class="text-gray-600">Level</div></div>
+       <div><div class="text-3xl font-bold text-purple-600" id="statsTopics">0</div><div class="text-gray-600">Topik Selesai</div></div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div id="quizScreen" class="hidden h-full overflow-auto p-4">
+    <div class="max-w-2xl mx-auto">
+     <div class="mb-6">
+      <div class="flex justify-between items-center mb-4"><h2 id="topicTitle" class="text-2xl font-bold text-white"></h2><button onclick="exitQuiz()" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg font-bold text-sm">Keluar</button></div>
+      <div class="bg-white bg-opacity-30 rounded-full h-3 overflow-hidden"><div id="progressBar" class="progress-bar bg-green-400 h-full" style="width: 0%"></div></div>
+      <p class="text-white text-sm mt-2"><span id="questionCounter">1</span>/5</p>
+     </div>
+     <div class="bg-white rounded-xl p-8 shadow-xl animate-slide">
+      <h3 id="questionText" class="text-xl font-bold text-gray-800 mb-6"></h3>
+      <div id="optionsContainer" class="space-y-3 mb-6"></div>
+      <div id="feedback" class="hidden p-4 rounded-lg mb-6"><p id="feedbackText" class="font-semibold"></p></div>
+      <div class="flex gap-4">
+       <button id="nextBtn" onclick="nextQuestion()" class="btn-primary text-white font-bold py-3 px-6 rounded-lg flex-1 hidden"> Selanjutnya → </button>
+       <button id="finishBtn" onclick="finishQuiz()" class="btn-primary text-white font-bold py-3 px-6 rounded-lg flex-1 hidden"> Selesai &amp; Hasil 🎉 </button>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div id="resultsScreen" class="hidden h-full overflow-auto p-4">
+    <div class="max-w-2xl mx-auto flex items-center justify-center min-h-full">
+     <div class="text-center animate-slide bg-white rounded-xl p-8 shadow-2xl">
+      <div id="resultEmoji" class="text-6xl mb-4"></div>
+      <h2 id="resultTitle" class="text-3xl font-bold text-gray-800 mb-2"></h2>
+      <p id="resultMessage" class="text-xl text-gray-600 mb-6"></p>
+      <div class="bg-purple-100 rounded-lg p-6 mb-6">
+       <div class="text-4xl font-bold text-purple-600 mb-2" id="finalScore">0</div><p class="text-gray-700 font-semibold">Poin yang Diraih</p>
+      </div>
+      <div id="badgesContainer" class="mb-6"></div>
+      <div class="grid grid-cols-2 gap-4">
+       <button onclick="backToTopics()" class="btn-primary text-white font-bold py-3 rounded-lg"> Pilih Topik Lain </button> 
+       <button onclick="viewStats()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg"> Lihat Statistik </button>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div id="statsScreen" class="hidden h-full overflow-auto p-4">
+    <div class="max-w-2xl mx-auto">
+     <div class="flex items-center justify-between mb-6"><h2 class="text-3xl font-bold text-white">📈 Statistik Bermain</h2><button onclick="backToTopics()" class="btn-primary text-white px-4 py-2 rounded-lg font-bold">Kembali</button></div>
+     <div class="grid grid-cols-2 gap-4 mb-6">
+      <div class="bg-white rounded-lg p-6 shadow-lg"><div class="text-3xl font-bold text-purple-600 mb-2" id="totalScore">0</div><p class="text-gray-700 font-semibold">Total Poin</p></div>
+      <div class="bg-white rounded-lg p-6 shadow-lg"><div class="text-3xl font-bold text-blue-600 mb-2" id="totalQuestions">0</div><p class="text-gray-700 font-semibold">Pertanyaan Dijawab</p></div>
+     </div>
+     <div class="bg-white rounded-lg p-6 shadow-lg mb-6"><h3 class="text-xl font-bold text-gray-800 mb-4">🏆 Topik Diselesaikan</h3><div id="completedTopicsList" class="space-y-2"></div></div>
+    </div>
+   </div>
+  </div>
+  <script>
+    let currentConfig = { game_title: "Biology Quest", player_instruction: "Mainkan game seru untuk belajar!" };
+    let gameState = { playerName: '', currentTopic: null, currentQuestion: 0, score: 0, selectedAnswers: [], completedTopics: [] };
+    const quizData = {
+      1: { title: "📏 Pertumbuhan", questions: [ { question: "Apa yang dimaksud dengan pertumbuhan?", options: ["Bertambahnya kemampuan", "Perubahan ukuran tubuh yang dapat diukur", "Perubahan warna kulit", "Bertambahnya kecepatan lari"], correct: 1, explanation: "Pertumbuhan adalah perubahan ukuran yang dapat diukur." }, { question: "Contoh pertumbuhan adalah...", options: ["Belajar membaca", "Tinggi badan bertambah", "Bisa berjalan", "Pandai bermain"], correct: 1, explanation: "Tinggi bertambah adalah ukuran yang dapat diukur." }, { question: "Dari 105 cm menjadi 135 cm menunjukkan...", options: ["Perkembangan", "Pertumbuhan", "Penurunan", "Tidak ada"], correct: 1, explanation: "Itu adalah perubahan ukuran tubuh." }, { question: "Manakah yang BUKAN contoh pertumbuhan?", options: ["Berat badan bertambah", "Rambut memanjang", "Bisa menulis cerita", "Ukuran kaki membesar"], correct: 2, explanation: "Bisa menulis adalah perkembangan." }, { question: "Organ tubuh apa yang mengalami pertumbuhan?", options: ["Hanya otot", "Hanya tulang", "Seluruh bagian tubuh", "Hanya rambut"], correct: 2, explanation: "Seluruh bagian tubuh mengalami pertumbuhan." } ] },
+      2: { title: "🎯 Perkembangan", questions: [ { question: "Apa itu perkembangan?", options: ["Perubahan ukuran tubuh", "Bertambahnya kemampuan tubuh", "Pertambahan berat badan", "Perubahan warna"], correct: 1, explanation: "Perkembangan adalah bertambahnya kemampuan." }, { question: "Contoh perkembangan yang benar...", options: ["Tinggi badan", "Dari berbaring jadi bisa berjalan", "Kaki membesar", "Rambut panjang"], correct: 1, explanation: "Kemampuan berjalan adalah perkembangan." }, { question: "Belajar membaca buku adalah...", options: ["Pertumbuhan", "Perkembangan", "Penurunan", "Perubahan suara"], correct: 1, explanation: "Kemampuan membaca adalah perkembangan." }, { question: "Perbedaan utamanya adalah...", options: ["Cepat", "Pertumbuhan dapat diukur, perkembangan dilihat kemampuannya", "Hanya bayi", "Tidak ada"], correct: 1, explanation: "Pertumbuhan diukur, perkembangan dinilai dari kemampuan." }, { question: "Manakah yang BUKAN perkembangan?", options: ["Belajar nulis", "Bisa musik", "Berat badan bertambah", "Bisa bicara"], correct: 2, explanation: "Berat badan adalah pertumbuhan." } ] },
+      3: { title: "🍽️ Sistem Pencernaan", questions: [ { question: "Fungsi utama sistem pencernaan?", options: ["Gerak", "Mengolah makanan agar dapat digunakan tubuh", "Pompa darah", "Keringat"], correct: 1, explanation: "Untuk mengolah makanan." }, { question: "Organ pertama penerima makanan?", options: ["Lambung", "Usus halus", "Mulut", "Kerongkongan"], correct: 2, explanation: "Makanan masuk lewat mulut." }, { question: "Fungsi lambung...", options: ["Menyerap gizi", "Mengunyah", "Menampung dan menghancurkan makanan", "Buang sisa"], correct: 2, explanation: "Menampung dan mencerna secara kimiawi." }, { question: "Organ penyerapan gizi?", options: ["Mulut", "Lambung", "Usus halus", "Usus besar"], correct: 2, explanation: "Usus halus menyerap gizi." }, { question: "Urutan yang benar?", options: ["Mulut-Lambung-Kerongkongan", "Mulut-Kerongkongan-Lambung-Usus halus-Usus besar", "Lambung-Mulut", "Usus halus-Lambung"], correct: 1, explanation: "Itu urutan perjalanan makanan." } ] },
+      4: { title: "💨 Sistem Pernapasan", questions: [ { question: "Mengapa bernapas?", options: ["Buang darah", "Ambil oksigen", "Buang makanan", "Kuatkan otot"], correct: 1, explanation: "Oksigen sangat vital untuk tubuh." }, { question: "Pintu masuk udara?", options: ["Paru-paru", "Lambung", "Hidung", "Jantung"], correct: 2, explanation: "Hidung menyaring dan menghangatkan udara." }, { question: "Fungsi paru-paru?", options: ["Cerna makanan", "Ambil oksigen & buang karbon dioksida", "Pompa darah", "Saring kuman"], correct: 1, explanation: "Pusat pertukaran gas." }, { question: "Menarik napas disebut...", options: ["Ekspirasi", "Inspirasi", "Palpitasi", "Respirasi"], correct: 1, explanation: "Inspirasi (In = Masuk)." }, { question: "Tempat pertukaran gas?", options: ["Bronkus", "Trakea", "Alveolus", "Diafragma"], correct: 2, explanation: "Alveolus adalah kantung udaranya." } ] },
+      5: { title: "❤️ Sistem Peredaran Darah", questions: [ { question: "Fungsi darah?", options: ["Gerak", "Angkut oksigen dan makanan", "Cerna", "Saring"], correct: 1, explanation: "Darah mensuplai kebutuhan sel." }, { question: "Organ pemompa darah?", options: ["Paru-paru", "Otak", "Jantung", "Ginjal"], correct: 2, explanation: "Jantung tak pernah lelah memompa." }, { question: "Detak jantung normal per menit?", options: ["10-20", "60-100", "200-300", "500"], correct: 1, explanation: "Normalnya 60-100 detak/menit." }, { question: "Perbedaan arteri dan vena?", options: ["Arteri ke jantung", "Arteri keluar jantung, vena kembali ke jantung", "Sama", "Kaki vs Tangan"], correct: 1, explanation: "Arteri menjauhi jantung, Vena menuju jantung." }, { question: "Komponen pembawa oksigen?", options: ["Sel putih", "Plasma", "Sel darah merah", "Trombosit"], correct: 2, explanation: "Eritrosit (sel darah merah) mengikat oksigen." } ] }
+    };
+    function startGame() { const name = document.getElementById('playerName').value.trim(); if (!name) { alert('Masukkan nama!'); return; } gameState.playerName = name; gameState.score = 0; gameState.completedTopics = []; showScreen('topicMenu'); updateStats(); }
+    function selectTopic(topic) { gameState.currentTopic = topic; gameState.currentQuestion = 0; gameState.selectedAnswers = []; document.getElementById('topicTitle').textContent = quizData[topic].title; showQuestion(); showScreen('quizScreen'); }
+    function showQuestion() {
+      const q = quizData[gameState.currentTopic].questions[gameState.currentQuestion];
+      document.getElementById('questionCounter').textContent = gameState.currentQuestion + 1;
+      document.getElementById('progressBar').style.width = (((gameState.currentQuestion) / 5) * 100) + '%';
+      document.getElementById('questionText').textContent = q.question;
+      document.getElementById('feedback').classList.add('hidden'); document.getElementById('nextBtn').classList.add('hidden'); document.getElementById('finishBtn').classList.add('hidden');
+      const c = document.getElementById('optionsContainer'); c.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const d = document.createElement('div'); d.className = 'quiz-option p-4 rounded-lg'; d.textContent = opt; d.onclick = () => selectOption(idx); c.appendChild(d);
+      });
+    }
+    function selectOption(index) {
+      const q = quizData[gameState.currentTopic].questions[gameState.currentQuestion];
+      const opts = document.querySelectorAll('.quiz-option'); opts.forEach(o => o.classList.add('disabled'));
+      gameState.selectedAnswers[gameState.currentQuestion] = index; opts[index].classList.add('selected');
+      const isCorrect = index === q.correct;
+      if (isCorrect) { opts[index].classList.replace('selected', 'correct'); gameState.score += 20; }
+      else { opts[index].classList.replace('selected', 'incorrect'); opts[q.correct].classList.add('correct'); }
+      
+      const fb = document.getElementById('feedback'), ft = document.getElementById('feedbackText');
+      fb.classList.remove('hidden');
+      if (isCorrect) { fb.className = 'p-4 rounded-lg mb-6 bg-green-100 border-2 border-green-500'; ft.className = 'text-green-700 font-semibold'; ft.textContent = '✓ Benar! ' + q.explanation; }
+      else { fb.className = 'p-4 rounded-lg mb-6 bg-red-100 border-2 border-red-500'; ft.className = 'text-red-700 font-semibold'; ft.textContent = '✗ Salah! ' + q.explanation; }
+      setTimeout(() => { if (gameState.currentQuestion < 4) document.getElementById('nextBtn').classList.remove('hidden'); else document.getElementById('finishBtn').classList.remove('hidden'); }, 800);
+    }
+    function nextQuestion() { gameState.currentQuestion++; showQuestion(); }
+    function finishQuiz() {
+      if (!gameState.completedTopics.includes(gameState.currentTopic)) gameState.completedTopics.push(gameState.currentTopic);
+      document.getElementById('resultEmoji').textContent = gameState.score >= 80 ? '🏆' : '⭐';
+      document.getElementById('resultTitle').textContent = gameState.score >= 80 ? 'Luar Biasa!' : 'Sangat Baik!';
+      document.getElementById('resultMessage').textContent = 'Kamu sudah menyelesaikan kuis ini.';
+      document.getElementById('finalScore').textContent = gameState.score;
+      document.getElementById('badgesContainer').innerHTML = \`<span class="topic-badge">\${quizData[gameState.currentTopic].title}</span>\`;
+      showScreen('resultsScreen');
+    }
+    function updateStats() {
+      document.getElementById('displayName').textContent = gameState.playerName;
+      document.getElementById('statsScore').textContent = gameState.score;
+      document.getElementById('statsLevel').textContent = gameState.completedTopics.length || 1;
+      document.getElementById('statsTopics').textContent = gameState.completedTopics.length;
+      document.getElementById('totalScore').textContent = gameState.score;
+      document.getElementById('totalQuestions').textContent = gameState.completedTopics.length * 5;
+      let topicsList = ''; gameState.completedTopics.forEach(t => topicsList += \`<div class="topic-badge">\${quizData[t].title}</div>\`);
+      document.getElementById('completedTopicsList').innerHTML = topicsList || '<p class="text-gray-500">Belum ada topik yang diselesaikan</p>';
+    }
+    function exitQuiz() { showScreen('topicMenu'); updateStats(); }
+    function backToTopics() { showScreen('topicMenu'); updateStats(); }
+    function viewStats() { updateStats(); showScreen('statsScreen'); }
+    function resetGame() { gameState = { playerName: '', currentTopic: null, currentQuestion: 0, score: 0, selectedAnswers: [], completedTopics: [] }; document.getElementById('playerName').value = ''; showScreen('mainMenu'); }
+    function showScreen(screenId) { ['mainMenu', 'topicMenu', 'quizScreen', 'resultsScreen', 'statsScreen'].forEach(id => document.getElementById(id).classList.add('hidden')); document.getElementById(screenId).classList.remove('hidden'); }
+    lucide.createIcons();
+  <\/script>
+ </body>
+</html>`;
+
+            // Menyuntikkan Iframe secara asinkron
+            document.getElementById('iframe-evaluasi').srcdoc = evaluasiCode;
+        }
+    </script>
+</body>
+</html>
